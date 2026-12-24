@@ -37,18 +37,20 @@ OpenZeppelin `Initializable` with `_disableInitializers()` in the constructor.
 
 ## Costs
 
-Measured on testnet with this template (base fee 8,000 gwei):
+Measured on testnet with this template in December 2026 (base fee 8,000
+gwei), except where marked:
 
 | Action | Gas / fee |
 |---|---|
-| Plain transfer (0 value, to self) | ~60,000 gas (Ethereum: 21,000) |
-| Deploy `PaymentRouter` implementation | ~7.7 tOKRW |
-| `deployPclProxy` (Transparent) | ~12.1 tOKRW |
-| `pay` through the PCL proxy | ~2.6 tOKRW |
-| `changeContractPolicies` (denylist) / `removeContractPolicies` | ~0.9 / ~0.6 tOKRW |
-| `pay` through the PCL proxy with an `EAS_POLICY` | ~3.3 tOKRW |
-| Deploy `KycResolver` / register schema / attach `EAS_POLICY` | ~8.4 / ~1.2 / ~0.9 tOKRW |
-| EAS `attest` / `Indexer.indexAttestation` / EAS `revoke` | ~2.5 / ~2.1–2.7 / ~1.3 tOKRW |
+| Plain transfer (0 value, to self) | ~92,000 gas estimated (Ethereum: 21,000) |
+| Deploy `PaymentRouter` implementation | ~8.2 tOKRW |
+| `deployPclProxy` (Transparent) | ~11.9 tOKRW |
+| `pay` through the PCL proxy | ~1.4–1.6 tOKRW |
+| `createAddressList` / `updateAddressList` (add one) | ~0.9 / ~1.0 tOKRW |
+| `changeContractPolicies` (deny list) / `removeContractPolicies` | ~1.2 / ~0.9 tOKRW |
+| `pay` through the PCL proxy with an `EAS_POLICY` | ~2.2 tOKRW |
+| Deploy `KycResolver` / register schema / attach `EAS_POLICY` | ~8.8 / ~1.5 / ~1.2 tOKRW |
+| EAS `attest` / `Indexer.indexAttestation` / EAS `revoke` | ~2.5 / ~2.3–2.9 / ~1.3 (October 2026) tOKRW |
 
 Failed transactions still pay fees. A PCL policy rejection is visible to
 `eth_estimateGas` (for example `InAddressList(listId, account)`), so the scripts simulate
@@ -63,7 +65,9 @@ now reverts with `ABISetupFailed("no method with id: 0xfcd6064b")`.
 The inline `DENYLIST_POLICY` was removed in Maroo v0.11 (per Maroo's docs, the
 testnet rejects it with `UnknownPolicyType`). Its replacement,
 `DENY_LIST_POLICY`, references an address list by `listId`: create the list,
-add members, then attach the policy.
+add members, then attach the policy. Verified on testnet in December 2026: a
+listed sender is rejected with `InAddressList(listId, account)`, and passes
+again once the policy is removed.
 
 ## EAS
 
@@ -106,13 +110,16 @@ policy errors are `EasAttestationRequired`, `EasNoAttestationReceived`,
 
 It does **not** check:
 
-- **who issued the attestation**: there is no issuer field in the policy,
-  and the Indexer returns attestations from any attester;
+- **who issued the attestation**, unless the policy sets `attester`. That field
+  is new in `@maroo-chain/viem` 0.9.0 and optional; this template leaves it
+  empty, which accepts any attester. The testnet accepts the new four-field
+  policy with an empty `attester` (verified December 2026); filtering by
+  `attester` is not tested here;
 - **what the attestation says**: a `false` payload passes (observed on
   testnet by [maroo-devrel-workshop](https://github.com/nubro999/maroo-devrel-workshop/blob/main/docs/POLICY_CAVEATS.md)).
 
 Without a resolver, nothing stops anyone from self-issuing an attestation of
-the schema, and the policy has no field to tell it apart from yours. Register
+the schema, and with `attester` empty the policy accepts it. Register
 the schema with a resolver (here `KycResolver`): EAS calls it on every
 attestation and reverts the attestation when it returns false. The schema UID
 is `keccak256(schema, resolver, revocable)`, so attestations that skipped the

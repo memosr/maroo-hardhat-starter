@@ -1,6 +1,6 @@
 {
   "name": "maroo-hardhat-starter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Hardhat 3 + viem starter for Maroo: PCL proxy deployment, compliance policies and safe testnet scripts",
   "private": true,
   "type": "module",
