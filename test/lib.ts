@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { Abis } from "@maroo-chain/viem";
 import { encodeErrorResult, getAddress, parseEther } from "viem";
 
+import { addressListChanges } from "../lib/address-list.js";
 import { assertMarooTestnet, describeRevert, FeeBudget, formatOKRW } from "../lib/maroo.js";
 import { MAROO_TESTNET } from "../lib/network.js";
 
@@ -58,17 +59,24 @@ describe("lib/maroo", () => {
       assert.deepEqual(result?.args, ["no method with id: 0xfcd6064b"]);
     });
 
-    it("maps a PCL denylist revert to a structured violation", () => {
+    it("maps a PCL deny-list revert to a structured violation", () => {
       const sender = "0x00000000000000000000000000000000000000aa";
-      const data = encodeErrorResult({ abi: Abis.errors, errorName: "InDenylist", args: [sender] });
+      const data = encodeErrorResult({ abi: Abis.errors, errorName: "InAddressList", args: [7n, sender] });
       const result = describeRevert(data);
-      assert.equal(result?.errorName, "InDenylist");
-      assert.deepEqual(result?.violation, { kind: "denylist", sender: getAddress(sender) });
+      assert.equal(result?.errorName, "InAddressList");
+      assert.deepEqual(result?.violation, { kind: "deny-list", listId: 7n, account: getAddress(sender) });
     });
 
     it("returns null for unknown data", () => {
       assert.equal(describeRevert("0xdeadbeef"), null);
     });
+  });
+
+  it("computes address list changes, ignoring case and duplicates", () => {
+    const [a, b, c] = ["aa", "bb", "cc"].map((x) => getAddress(`0x${x.padStart(40, "0")}`));
+    const lower = c.toLowerCase() as typeof c;
+    assert.deepEqual(addressListChanges([a, b], [b, lower, c]), { add: [c], remove: [a] });
+    assert.deepEqual(addressListChanges([a], [a]), { add: [], remove: [] });
   });
 
   it("formats tOKRW amounts", () => {

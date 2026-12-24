@@ -51,14 +51,19 @@ Measured on testnet with this template (base fee 8,000 gwei):
 | EAS `attest` / `Indexer.indexAttestation` / EAS `revoke` | ~2.5 / ~2.1–2.7 / ~1.3 tOKRW |
 
 Failed transactions still pay fees. A PCL policy rejection is visible to
-`eth_estimateGas` (for example `InDenylist(address)`), so the scripts simulate
+`eth_estimateGas` (for example `InAddressList(listId, account)`), so the scripts simulate
 every transaction first, stop there at no cost, and enforce a per-run fee cap.
 
 ## ABI versions
 
-Use `@maroo-chain/contracts` 0.0.9+ and `@maroo-chain/viem` 0.4.0+. Older
+Use `@maroo-chain/contracts` 0.2.0+ and `@maroo-chain/viem` 0.9.0+ (Maroo v0.12). Older
 ABIs call removed methods: for example `globalOkrwEasPeriodicVolume(address)`
 now reverts with `ABISetupFailed("no method with id: 0xfcd6064b")`.
+
+The inline `DENYLIST_POLICY` was removed in Maroo v0.11 (per Maroo's docs, the
+testnet rejects it with `UnknownPolicyType`). Its replacement,
+`DENY_LIST_POLICY`, references an address list by `listId`: create the list,
+add members, then attach the policy.
 
 ## EAS
 

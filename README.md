@@ -51,9 +51,10 @@ npm test            # compile + Solidity and TypeScript tests (local, free)
 7. See PCL enforce a policy. Deny your own address, pay again, then clear:
    ```bash
    MAROO_DENY=<your address> npm run policy:denylist
-   npm run pay                      # ✖ InDenylist(...) [PCL violation: denylist], nothing sent
+   npm run pay                      # ✖ InAddressList(...) [PCL violation: deny-list], nothing sent
    npm run policy:denylist          # empty MAROO_DENY clears policies
    ```
+   This replaces every policy on the proxy, including the KYC gate below.
 
 ### KYC gate with EAS
 
