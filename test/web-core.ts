@@ -21,13 +21,16 @@ describe("web/src/core", () => {
       ["EasNoAttestationReceived", "noKyc"],
       ["EasAttestationRevoked", "kycRevoked"],
       ["EasAttestationExpired", "kycExpired"],
-      ["InDenylist", "denylisted"],
     ];
     for (const [errorName, code] of cases) {
-      const data = encodeErrorResult({ abi: Abis.errors, errorName: errorName as "InDenylist", args: [sender] });
+      const data = encodeErrorResult({ abi: Abis.errors, errorName: errorName as "EasNoAttestationReceived", args: [sender] });
       const v = verdictFromError(revertError(data));
       assert.deepEqual([v.allowed, v.code, v.stage], [false, code, "chain"], errorName);
     }
+
+    const denied = encodeErrorResult({ abi: Abis.errors, errorName: "InAddressList", args: [7n, sender] });
+    const v = verdictFromError(revertError(denied));
+    assert.deepEqual([v.allowed, v.code, v.stage], [false, "denylisted", "chain"]);
   });
 
   it("maps contract errors to contract-stage verdicts, with the limit", () => {

@@ -1,6 +1,6 @@
 {
   "name": "maroo-hardhat-starter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Hardhat 3 + viem starter for Maroo: PCL proxy deployment, compliance policies and safe testnet scripts",
   "private": true,
   "type": "module",
@@ -37,8 +37,8 @@
     "vite": "^8.3.4"
   },
   "dependencies": {
-    "@maroo-chain/contracts": "^0.0.9",
-    "@maroo-chain/viem": "^0.4.0",
+    "@maroo-chain/contracts": "^0.2.0",
+    "@maroo-chain/viem": "^0.9.0",
     "@openzeppelin/contracts": "^5.6.1",
     "@openzeppelin/contracts-upgradeable": "^5.6.1"
   }

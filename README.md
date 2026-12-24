@@ -51,9 +51,10 @@ npm test            # compile + Solidity and TypeScript tests (local, free)
 7. See PCL enforce a policy. Deny your own address, pay again, then clear:
    ```bash
    MAROO_DENY=<your address> npm run policy:denylist
-   npm run pay                      # ✖ InDenylist(...) [PCL violation: denylist], nothing sent
+   npm run pay                      # ✖ InAddressList(...) [PCL violation: deny-list], nothing sent
    npm run policy:denylist          # empty MAROO_DENY clears policies
    ```
+   This replaces every policy on the proxy, including the KYC gate below.
 
 ### KYC gate with EAS
 
@@ -70,8 +71,9 @@ npm run kyc:revoke   # revoke; pay() is blocked again
 ```
 
 **Why a resolver is required:** Maroo's `EAS_POLICY` passes any sender who
-holds a valid attestation of the schema. It does not check who issued it or
-what it says, so on its own anyone could self-issue "KYC". `KycResolver` is
+holds a valid attestation of the schema. By default it does not check who
+issued it, and it never checks what it says, so on its own anyone could
+self-issue "KYC". `KycResolver` is
 registered with the schema and makes EAS reject any attestation that is not
 from your issuer, has no expiration, or does not encode `kycPassed = true`.
 The schema UID includes the resolver address, so this cannot be bypassed.
@@ -90,16 +92,18 @@ npm run web:dev      # http://localhost:5173
 npm run web:build    # static site in dist-web/, published to GitHub Pages by .github/workflows/pages.yml
 ```
 
-### Measured costs (Maroo testnet, October 2026)
+### Measured costs (Maroo testnet, December 2026)
 
 | Action | Fee |
 |---|---|
-| Deploy implementation | ~7.7 tOKRW |
-| Deploy PCL proxy | ~12.1 tOKRW |
-| `pay` through the proxy (no policy / EAS policy) | ~2.6 / ~3.3 tOKRW |
-| Set denylist / clear policies | ~0.9 / ~0.6 tOKRW |
-| `kyc:setup` (resolver + schema + EAS policy) | ~10.6 tOKRW |
-| `kyc:grant` (attest + index) / `kyc:revoke` | ~4.7–5.3 / ~1.3 tOKRW |
+| Deploy implementation | ~8.2 tOKRW |
+| Deploy PCL proxy | ~11.9 tOKRW |
+| `pay` through the proxy (no policy / EAS policy) | ~1.4–1.6 / ~2.2 tOKRW |
+| Set denylist, first run (create list + add + attach) | ~3.1 tOKRW |
+| Clear policies | ~0.9 tOKRW |
+| `kyc:setup` (resolver + schema + EAS policy) | ~11.6 tOKRW |
+| `kyc:grant` (attest + index) | ~4.8–5.4 tOKRW |
+| `kyc:revoke` (October 2026) | ~1.3 tOKRW |
 | Call rejected by a PCL policy | **0**: caught in simulation, never sent |
 
 Failed transactions still pay fees, so every script simulates first and stops

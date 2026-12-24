@@ -27,7 +27,7 @@ const CHAIN_CODES: Record<string, string> = {
   EasAttestationRevoked: "kycRevoked",
   EasAttestationExpired: "kycExpired",
   EasAttestationLookupFailed: "kycLookupFailed",
-  InDenylist: "denylisted",
+  InAddressList: "denylisted",
 };
 
 /** Custom errors from this repo's contracts and EAS. */

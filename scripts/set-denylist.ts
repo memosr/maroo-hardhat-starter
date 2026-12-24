@@ -1,6 +1,10 @@
-// Attaches a PCL DENYLIST policy to PaymentRouter.pay on the deployed proxy.
+// Attaches a PCL DENY_LIST_POLICY to PaymentRouter.pay on the deployed proxy.
 // Calls to pay() from a denied sender are rejected by the chain before the
-// contract runs. Passing an empty list removes the restriction.
+// contract runs. The addresses live in a PCL address list that the policy
+// references by ID; the list is created once and reused.
+//
+// This REPLACES every policy on the proxy, including the KYC gate from
+// kyc:setup. Passing an empty list removes all policies.
 //
 // Env:
 //   MAROO_DENY           comma-separated addresses to deny (empty = allow all)
@@ -9,7 +13,8 @@ import { marooPublicActions, marooWalletActions, policy, PolicySet } from "@maro
 import { network } from "hardhat";
 import { getAddress, isAddress, parseEther, toFunctionSelector } from "viem";
 
-import { loadDeployment } from "../lib/deployments.js";
+import { addressListChanges } from "../lib/address-list.js";
+import { loadDeployment, saveDeployment } from "../lib/deployments.js";
 import { assertMarooTestnet, FeeBudget } from "../lib/maroo.js";
 import { MAROO_TESTNET } from "../lib/network.js";
 import { sendGuarded } from "../lib/send.js";
@@ -39,13 +44,43 @@ await runScript(async () => {
   };
 
   if (deny.length) {
-    // One root policy per selector; the deployer is the proxy's policy admin.
+    const wanted = deny.map((a) => getAddress(a));
+
+    // 1. Create the address list on first use. Whoever creates it is its admin.
+    let listId: bigint;
+    if (deployment.denyListId === undefined) {
+      const receipt = await sendGuarded(ctx, {
+        label: "create address list",
+        ...walletClient.pcl.createAddressList.call(),
+      });
+      listId = walletClient.pcl.createAddressList.extractEvent(receipt.logs).args.listId;
+      deployment.denyListId = listId.toString();
+      saveDeployment(deployment);
+    } else {
+      listId = BigInt(deployment.denyListId);
+    }
+
+    // 2. Make its members match MAROO_DENY before the policy relies on it.
+    const [current, page] = await publicClient.pcl.addressListMembers({
+      listId,
+      pageRequest: { key: "0x", offset: 0n, limit: 100n, countTotal: false, reverse: false },
+    });
+    if (page.nextKey !== "0x") throw new Error(`Address list ${listId} has over 100 members; this script does not page.`);
+    const { add, remove } = addressListChanges(current, wanted);
+    if (add.length || remove.length) {
+      await sendGuarded(ctx, {
+        label: `update address list ${listId} (+${add.length} -${remove.length})`,
+        ...walletClient.pcl.updateAddressList.call({ listId, add, remove }),
+      });
+    }
+
+    // 3. One root policy per selector; the deployer is the proxy's policy admin.
     await sendGuarded(ctx, {
       label: `denylist ${deny.length} address(es)`,
       ...walletClient.pcl.changeContractPolicies.call({
         contract: deployment.proxy,
         admin: base.account.address,
-        policies: [policy.denylist({ addresses: deny.map((a) => getAddress(a)), selector })],
+        policies: [policy.denyList({ listId, target: "From", selector })],
       }),
     });
   } else {

@@ -35,3 +35,4 @@
 
 # Web app build output
 /dist-web
+.DS_Store

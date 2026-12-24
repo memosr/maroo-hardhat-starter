@@ -11,6 +11,8 @@ export type Deployment = {
   maxPaymentWei: string;
   transactions: Record<string, Hex>;
   deployedAt: string;
+  /** PCL address list used by `npm run policy:denylist`, reused between runs. */
+  denyListId?: string;
   /** Set by `npm run kyc:setup`. */
   kyc?: {
     resolver: Address;
